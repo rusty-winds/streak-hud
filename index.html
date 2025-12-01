@@ -3,501 +3,407 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hardcore Protocol // CLOUD SYNC</title>
+    <title>Hardcore Protocol // V7</title>
     <style>
-        :root {
-            --bg: #2a1b3d; --bg-dark: #1a0b2e; --accent: #00ff9d; --danger: #ff4a4a; --gold: #ffd700;
-            --text: #f8f8ff; --text-muted: #b8b8d0;
-        }
+        :root { --bg: #1a0b2e; --accent: #00ff9d; --gold: #ffd700; --text: #fff; --danger: #ff4a4a; }
         * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-        body { margin: 0; background-color: var(--bg); color: var(--text); font-family: 'Courier New', monospace; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
+        body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Courier New', monospace; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
 
-        /* COMPONENTS */
+        /* --- MODALS --- */
         .hidden { display: none !important; }
-        .btn { background: var(--bg-dark); border: 1px solid var(--accent); color: var(--accent); padding: 10px 20px; cursor: pointer; font-weight: bold; text-transform: uppercase; margin: 5px; }
-        .btn:active { background: var(--accent); color: var(--bg-dark); }
-        .btn-danger { border-color: var(--danger); color: var(--danger); }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 100; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(5px); }
+        .modal-content { background: #111; border: 1px solid var(--accent); padding: 25px; width: 90%; max-width: 400px; text-align: center; box-shadow: 0 0 30px rgba(0,255,157,0.15); border-radius: 8px; }
+        input, select { background: #222; border: 1px solid #444; color: #fff; padding: 12px; width: 100%; margin-bottom: 15px; border-radius: 4px; font-size: 1rem; }
+        .btn { background: var(--accent); color: #000; border: none; padding: 12px 24px; font-weight: bold; cursor: pointer; text-transform: uppercase; border-radius: 4px; font-size: 1rem; letter-spacing: 1px; }
         
-        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(26,11,46,0.95); z-index: 100; display: flex; align-items: center; justify-content: center; }
-        .modal-content { background: var(--bg); border: 2px solid var(--accent); padding: 20px; width: 95%; max-width: 450px; max-height: 90vh; overflow-y: auto; text-align: center; box-shadow: 0 0 20px rgba(0,255,157,0.2); }
+        /* --- HUD HEADER --- */
+        #hud-header { height: 80px; background: rgba(0,0,0,0.3); border-bottom: 1px solid #333; display: flex; justify-content: space-between; align-items: center; padding: 0 15px; z-index: 10; }
         
-        input, select { background: var(--bg-dark); border: 1px solid #555; color: var(--text); padding: 10px; width: 100%; margin-bottom: 10px; font-family: inherit; }
-        
-        /* HEADER & SYNC STATUS */
-        #hud-header { height: 80px; background: var(--bg-dark); border-bottom: 1px solid var(--accent); display: flex; justify-content: space-between; align-items: center; padding: 0 1rem; z-index: 10; }
-        
-        #sync-status { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; margin-top: 5px; }
-        .sync-good { color: var(--accent); }
-        .sync-warn { color: var(--gold); }
-        .sync-err { color: var(--danger); }
+        /* Weight Module */
+        .weight-box { display: flex; align-items: center; gap: 10px; background: #000; padding: 5px 10px; border-radius: 20px; border: 1px solid #333; }
+        .weight-val { font-size: 1.4rem; font-weight: bold; color: var(--accent); min-width: 60px; text-align: center; }
+        .w-btn { width: 30px; height: 30px; background: #222; color: #fff; border: none; border-radius: 50%; font-size: 1.2rem; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .w-btn:active { background: var(--accent); color: #000; }
 
-        .perfect-box { text-align: center; border: 1px solid var(--gold); padding: 5px 10px; border-radius: 4px; background: rgba(255, 215, 0, 0.1); }
-        .perfect-val { color: var(--gold); font-size: 1.2rem; font-weight: bold; }
-        .perfect-lbl { color: var(--gold); font-size: 0.6rem; letter-spacing: 1px; }
+        /* Sync Status */
+        #sync-dot { width: 10px; height: 10px; border-radius: 50%; background: #333; margin-left: 10px; }
+        .sync-ok { background: var(--accent) !important; box-shadow: 0 0 10px var(--accent); }
+        .sync-err { background: var(--danger) !important; }
 
-        #tracker-bar { display: flex; gap: 5px; padding: 5px; background: rgba(0,0,0,0.2); }
-        .streak-btn { flex: 1; height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--bg-dark); border: 1px solid #444; color: #666; font-size: 0.8rem; }
-        .streak-btn.done { border-color: var(--accent); color: var(--bg-dark); background: var(--accent); }
-        .streak-btn.rest-active { border-color: var(--gold); color: var(--bg-dark); background: var(--gold); }
-        
-        /* TREE */
-        #tree-container { flex: 1; position: relative; overflow: hidden; cursor: grab; background: radial-gradient(circle at center, #2a1b3d 0%, #111 100%); }
+        /* --- STREAK BAR --- */
+        #tracker-bar { display: flex; gap: 8px; padding: 10px; background: rgba(0,0,0,0.5); }
+        .streak-card { flex: 1; height: 70px; background: #111; border: 1px solid #333; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; position: relative; overflow: hidden; }
+        .streak-card.done { border-color: var(--accent); background: rgba(0, 255, 157, 0.1); }
+        .streak-card.done b { color: var(--accent); }
+        .streak-card.rest { border-color: var(--gold); opacity: 0.7; }
+        .streak-card span { font-size: 0.65rem; color: #888; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; }
+        .streak-card b { font-size: 1.8rem; color: #fff; line-height: 1; }
+
+        /* --- TREE --- */
+        #tree-container { flex: 1; position: relative; overflow: hidden; background: radial-gradient(circle at center, #2a1b3d 0%, #050505 100%); }
         #tree-canvas { position: absolute; top: 0; left: 0; width: 3000px; height: 3000px; }
         
-        .node { position: absolute; width: 50px; height: 50px; transform: translate(-50%, -50%); border-radius: 50%; background: var(--bg-dark); border: 2px solid #555; display: flex; align-items: center; justify-content: center; z-index: 2; cursor: pointer; transition: 0.3s; }
-        .node.unlocked { border-color: var(--accent); background: var(--accent); color: var(--bg-dark); box-shadow: 0 0 15px var(--accent); }
-        .node.root { width: 70px; height: 70px; border-color: var(--gold); }
-        .node img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-        .node-label { position: absolute; top: 110%; background: rgba(0,0,0,0.8); font-size: 10px; padding: 2px 6px; border-radius: 4px; width: 100px; text-align: center; pointer-events: none; }
+        /* Sector Emojis */
+        .sector-bg { position: absolute; font-size: 8rem; opacity: 0.05; pointer-events: none; filter: grayscale(100%); }
+        
+        /* Nodes */
+        .node { position: absolute; width: 55px; height: 55px; transform: translate(-50%,-50%); border-radius: 50%; background: #000; border: 2px solid #444; display: flex; align-items: center; justify-content: center; z-index: 2; cursor: pointer; transition: 0.3s; box-shadow: 0 0 10px rgba(0,0,0,0.5); }
+        .node.unlocked { border-color: var(--accent); background: #0a2a1a; color: var(--accent); box-shadow: 0 0 20px rgba(0,255,157,0.3); }
+        .node.root { width: 75px; height: 75px; border-color: var(--gold); box-shadow: 0 0 30px rgba(255, 215, 0, 0.2); font-size: 2rem; }
+        
+        .node-label { position: absolute; top: 115%; background: rgba(0,0,0,0.8); font-size: 0.7rem; padding: 4px 8px; border-radius: 4px; color: #ccc; pointer-events: none; white-space: nowrap; }
 
-        .sector-label { position: absolute; font-size: 3rem; opacity: 0.1; font-weight: bold; pointer-events: none; color: white; }
+        /* --- FAB --- */
+        #fab-add { position: fixed; bottom: 25px; right: 25px; width: 60px; height: 60px; border-radius: 50%; background: var(--accent); color: #000; font-size: 32px; border: none; box-shadow: 0 0 20px rgba(0,255,157,0.4); cursor: pointer; z-index: 50; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+        #fab-add:active { transform: scale(0.9); }
+
         svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
         line { stroke: #333; stroke-width: 2; }
-        line.active { stroke: var(--accent); stroke-width: 3; opacity: 0.6; }
-        #fab-add { position: fixed; bottom: 20px; right: 20px; width: 60px; height: 60px; border-radius: 50%; background: var(--accent); color: var(--bg-dark); font-size: 32px; border: none; box-shadow: 0 0 15px var(--accent); z-index: 50; cursor: pointer; }
-        
-        .req-group { border: 1px solid #444; padding: 10px; margin: 10px 0; text-align: left; background: rgba(0,0,0,0.2); }
-        .checkbox-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 5px; }
-        .checkbox-grid label { display: flex; align-items: center; gap: 5px; font-size: 0.75rem; cursor: pointer; }
+        line.active { stroke: var(--accent); stroke-width: 2; opacity: 0.5; }
     </style>
 </head>
 <body>
 
-    <!-- API SETUP MODAL -->
+    <!-- CONNECT MODAL -->
     <div id="api-modal" class="modal-overlay hidden">
         <div class="modal-content">
-            <h2 style="color:var(--gold)">CLOUD SYNC SETUP</h2>
-            <p style="font-size:0.8rem; color:#ccc; margin-bottom:20px;">
-                This app uses GitHub Gists to sync your data across devices.
-            </p>
-            <input type="text" id="api-token" placeholder="GitHub Token (gist scope)">
-            <input type="text" id="api-gist-id" placeholder="Gist ID (from url)">
+            <h2 style="color:var(--gold)">LINK DATABASE</h2>
+            <p style="color:#888; font-size:0.8rem; margin-bottom:20px;">Enter JSONBin.io Credentials</p>
+            <input type="text" id="api-bin" placeholder="Bin ID">
+            <input type="text" id="api-key" placeholder="X-Master-Key">
             <button class="btn" onclick="app.saveCreds()">CONNECT</button>
-            <p style="font-size:0.7rem; color:#666; margin-top:10px;">
-                Credentials are saved locally in your browser.
-            </p>
         </div>
     </div>
 
-    <!-- INITIAL USER SETUP -->
+    <!-- SETUP MODAL -->
     <div id="setup-modal" class="modal-overlay hidden">
         <div class="modal-content">
-            <h2>NEW PROTOCOL</h2>
-            <input type="text" id="setup-name" placeholder="Codename">
-            <input type="number" id="setup-weight" placeholder="Current Weight (kg)">
-            <button class="btn" onclick="app.initUser()">INITIALIZE</button>
+            <h2>INIT USER</h2>
+            <input type="number" id="setup-w" placeholder="Starting Weight (kg)">
+            <button class="btn" onclick="app.initUser()">BEGIN</button>
         </div>
     </div>
 
-    <!-- ADD NODE -->
-    <div id="add-node-modal" class="modal-overlay hidden">
+    <!-- ADD NODE MODAL -->
+    <div id="add-modal" class="modal-overlay hidden">
         <div class="modal-content">
-            <h3>ADD REWARD NODE</h3>
-            <input type="text" id="n-title" placeholder="Title (e.g. New Monitor)">
-            <input type="text" id="n-url" placeholder="Reward URL">
-            <label style="font-size:0.8rem; display:block; text-align:left;">Parent Node:</label>
+            <h3>ADD ITEM</h3>
+            <input type="text" id="n-title" placeholder="Item Name">
+            <input type="text" id="n-url" placeholder="Link (http://...)">
             <select id="n-parent"></select>
-            <label style="font-size:0.8rem; display:block; text-align:left;">Sector (Direction):</label>
             <select id="n-sector">
-                <option value="health">Health (Top Right)</option>
-                <option value="hacking">Hacking (Bottom Right)</option>
-                <option value="misc">Misc (Left)</option>
+                <option value="health">❤️ Health (Top-Right)</option>
+                <option value="hacking">💻 Hacking (Bottom-Right)</option>
+                <option value="misc">🎲 Misc (Left)</option>
             </select>
-            <div style="margin-top:15px; border-top:1px solid #555;">
-                <p style="font-size:0.8rem; margin-bottom:5px; color:var(--accent);">UNLOCK CONDITIONS</p>
-                <div class="req-group">
-                    <label style="font-weight:bold;">Streak Requirement</label>
-                    <input type="number" id="in-streak-val" placeholder="Min Streak Days (e.g. 10)">
-                    <div class="checkbox-grid">
-                        <label><input type="checkbox" id="chk-cal"> Calories</label>
-                        <label><input type="checkbox" id="chk-ex"> Exercise</label>
-                        <label><input type="checkbox" id="chk-dw"> Deep Work</label>
-                        <label style="color:var(--gold);"><input type="checkbox" id="chk-perf"> Perfect Day</label>
-                    </div>
+            <div style="border-top:1px solid #333; margin:15px 0; padding-top:15px;">
+                <input type="number" id="req-s" placeholder="Streak Req (Days)">
+                <div style="display:flex; gap:10px; font-size:0.8rem; justify-content:center; margin-bottom:10px;">
+                    <label><input type="checkbox" id="c-cal">Cal</label>
+                    <label><input type="checkbox" id="c-ex">Ex</label>
+                    <label><input type="checkbox" id="c-dw">Deep</label>
                 </div>
-                <div class="req-group">
-                    <label style="font-weight:bold;">Other Conditions</label>
-                    <div style="margin-top:5px;">
-                        <input type="number" id="in-reps" placeholder="Total Lifetime Reps (Optional)">
-                        <input type="number" id="in-weight" placeholder="Kg Lost (Optional)">
-                    </div>
-                </div>
+                <input type="number" id="req-w" placeholder="Kg Lost Req">
             </div>
-            <button class="btn" onclick="app.addNode()">CONFIRM</button>
-            <button class="btn btn-danger" onclick="document.getElementById('add-node-modal').classList.add('hidden')">CANCEL</button>
-        </div>
-    </div>
-
-    <!-- VIEW NODE -->
-    <div id="view-modal" class="modal-overlay hidden">
-        <div class="modal-content">
-            <h2 id="v-title">TITLE</h2>
-            <p id="v-status" style="font-weight:bold;">LOCKED</p>
-            <div id="v-reqs" style="text-align:left; font-size:0.8rem; background:#111; padding:10px; margin:10px 0;"></div>
-            <button id="v-btn-link" class="btn hidden" onclick="app.openLink()">OPEN REWARD</button>
-            <button class="btn btn-danger" onclick="app.deleteNode()">DELETE NODE</button>
-            <button class="btn" style="background:transparent; border:none; color:#888;" onclick="document.getElementById('view-modal').classList.add('hidden')">CLOSE</button>
+            <button class="btn" onclick="app.addNode()">ADD</button>
+            <button class="btn" style="background:#333; color:#fff; margin-top:10px;" onclick="document.getElementById('add-modal').classList.add('hidden')">CANCEL</button>
         </div>
     </div>
 
     <!-- HUD -->
     <header id="hud-header">
-        <div class="perfect-box">
-            <div class="perfect-val" id="val-perf">0</div>
-            <div class="perfect-lbl">PERFECT</div>
-        </div>
-        <div style="text-align:right;">
-            <div style="display:flex; align-items:center; gap:5px; justify-content: flex-end;">
-                <input type="number" id="daily-weight" style="width:60px; margin:0; text-align:right;" onchange="app.logWeight(this.value)">
-                <span style="color:var(--accent)">kg</span>
+        <div style="display:flex; align-items:center;">
+            <span style="font-size:1.5rem;">🔥</span>
+            <div style="margin-left:10px;">
+                <div style="font-weight:bold; color:var(--gold);" id="val-perf">0</div>
+                <div style="font-size:0.6rem; color:#666;">PERFECT DAYS</div>
             </div>
-            <div id="sync-status" class="sync-warn">WAITING FOR SYNC...</div>
+        </div>
+
+        <div style="display:flex; align-items:center;">
+            <div class="weight-box">
+                <button class="w-btn" onclick="app.modWeight(-0.1)">-</button>
+                <div class="weight-val" id="disp-weight">00.0</div>
+                <button class="w-btn" onclick="app.modWeight(0.1)">+</button>
+            </div>
+            <div id="sync-dot" class="sync-err"></div>
         </div>
     </header>
 
     <div id="tracker-bar">
-        <div class="streak-btn" id="b-cal" onclick="app.hit('cal')">
-            <span style="font-size:1.2rem; font-weight:bold;" id="v-cal">0</span>
-            <span style="font-size:0.6rem;">CALORIES</span>
+        <div class="streak-card" id="card-cal" onclick="app.hit('cal')">
+            <span>CALORIES</span>
+            <b id="v-cal">0</b>
         </div>
-        <div class="streak-btn" id="b-ex" onclick="app.hit('ex')">
-            <span style="font-size:1.2rem; font-weight:bold;" id="v-ex">0</span>
-            <span style="font-size:0.6rem;">EXERCISE</span>
+        <div class="streak-card" id="card-ex" onclick="app.hit('ex')">
+            <span>EXERCISE</span>
+            <b id="v-ex">0</b>
         </div>
-        <div class="streak-btn" id="b-dw" onclick="app.hit('dw')">
-            <span style="font-size:1.2rem; font-weight:bold;" id="v-dw">0</span>
-            <span style="font-size:0.6rem;">DEEP WORK</span>
+        <div class="streak-card" id="card-dw" onclick="app.hit('dw')">
+            <span>DEEP WORK</span>
+            <b id="v-dw">0</b>
         </div>
     </div>
 
     <div id="tree-container">
-        <div class="sector-label" style="top:20%; right:20%;">HEALTH</div>
-        <div class="sector-label" style="bottom:20%; right:20%;">HACKING</div>
-        <div class="sector-label" style="top:50%; left:10%;">MISC</div>
+        <!-- Background Emojis -->
+        <div class="sector-bg" style="top:10%; right:10%;">❤️</div>
+        <div class="sector-bg" style="bottom:10%; right:10%;">💻</div>
+        <div class="sector-bg" style="top:40%; left:10%;">🎲</div>
+
         <div id="tree-canvas">
             <svg id="lines-layer"></svg>
+            <!-- Nodes injected here -->
         </div>
     </div>
-    
+
     <button id="fab-add" onclick="app.prepAdd()">+</button>
 
     <script>
-        const CONFIG = { offDays: [0, 3] }; 
-
+        const CONFIG = { offDays: [0, 3] }; // Sun, Wed
+        
         class App {
             constructor() {
-                // Load Credentials
-                this.creds = JSON.parse(localStorage.getItem('hunter_creds')) || null;
-                this.data = null; 
+                this.creds = JSON.parse(localStorage.getItem('hunter_creds_v7')) || null;
+                this.data = null;
                 this.today = new Date().toDateString();
                 this.dayIdx = new Date().getDay();
                 this.isOff = CONFIG.offDays.includes(this.dayIdx);
 
-                if (!this.creds) {
-                    document.getElementById('api-modal').classList.remove('hidden');
-                } else {
-                    this.loadFromCloud();
-                }
+                if (!this.creds) document.getElementById('api-modal').classList.remove('hidden');
+                else this.loadCloud();
             }
 
             saveCreds() {
-                const token = document.getElementById('api-token').value.trim();
-                const gid = document.getElementById('api-gist-id').value.trim();
-                if (!token || !gid) return alert("Invalid Credentials");
-                
-                this.creds = { token, gid };
-                localStorage.setItem('hunter_creds', JSON.stringify(this.creds));
+                const bin = document.getElementById('api-bin').value.trim();
+                const key = document.getElementById('api-key').value.trim();
+                if (!bin || !key) return alert("Invalid Input");
+                this.creds = { bin, key };
+                localStorage.setItem('hunter_creds_v7', JSON.stringify(this.creds));
                 document.getElementById('api-modal').classList.add('hidden');
-                this.loadFromCloud();
+                this.loadCloud();
             }
 
-            /* --- CLOUD SYNC --- */
-            async loadFromCloud() {
-                this.updateStatus("SYNCING...", "warn");
+            async loadCloud() {
+                this.status(false);
                 try {
-                    const res = await fetch(`https://api.github.com/gists/${this.creds.gid}`, {
-                        headers: { 'Authorization': `token ${this.creds.token}` }
+                    const res = await fetch(`https://api.jsonbin.io/v3/b/${this.creds.bin}/latest`, {
+                        headers: { 'X-Master-Key': this.creds.key }
                     });
+                    if(!res.ok) throw new Error();
                     const json = await res.json();
-                    const fileContent = json.files['hunter_data.json'].content;
+                    this.data = json.record;
 
-                    if (!fileContent || fileContent === "{}") {
-                        // New User
-                        document.getElementById('setup-modal').classList.remove('hidden');
-                    } else {
-                        this.data = JSON.parse(fileContent);
-                        this.run(); // Start App
-                    }
-                    this.updateStatus("SYSTEM ONLINE", "good");
-                } catch (e) {
-                    console.error(e);
-                    this.updateStatus("SYNC FAILED", "err");
-                    alert("Could not load data. Check credentials or internet.");
+                    if(!this.data || !this.data.user) document.getElementById('setup-modal').classList.remove('hidden');
+                    else this.run();
+                    
+                    this.status(true);
+                } catch(e) {
+                    this.status(false);
+                    alert("Connection Error. Check ID/Key.");
+                    document.getElementById('api-modal').classList.remove('hidden');
                 }
             }
 
-            async saveToCloud() {
-                this.updateStatus("SAVING...", "warn");
-                if (!this.data) return;
-
+            async saveCloud() {
+                this.status(false);
                 try {
-                    await fetch(`https://api.github.com/gists/${this.creds.gid}`, {
-                        method: 'PATCH',
-                        headers: { 
-                            'Authorization': `token ${this.creds.token}`,
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            files: {
-                                'hunter_data.json': {
-                                    content: JSON.stringify(this.data)
-                                }
-                            }
-                        })
+                    await fetch(`https://api.jsonbin.io/v3/b/${this.creds.bin}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json', 'X-Master-Key': this.creds.key },
+                        body: JSON.stringify(this.data)
                     });
-                    this.updateStatus("SAVED", "good");
-                } catch (e) {
-                    this.updateStatus("SAVE FAILED", "err");
-                }
+                    this.status(true);
+                } catch(e) { this.status(false); }
             }
 
-            updateStatus(msg, cls) {
-                const el = document.getElementById('sync-status');
-                el.innerText = msg;
-                el.className = '';
-                el.classList.add('sync-' + cls);
+            status(ok) {
+                const el = document.getElementById('sync-dot');
+                if(ok) { el.classList.add('sync-ok'); el.classList.remove('sync-err'); }
+                else { el.classList.add('sync-err'); el.classList.remove('sync-ok'); }
             }
 
-            /* --- APP LOGIC --- */
             initUser() {
-                const w = parseFloat(document.getElementById('setup-weight').value) || 0;
+                const w = parseFloat(document.getElementById('setup-w').value) || 0;
                 this.data = {
-                    user: { w: w, startW: w, hist: [] },
-                    streaks: { cal: {c:0,t:0,l:null}, ex: {c:0,t:0,l:null}, dw: {c:0,t:0,l:null}, perf: {c:0,t:0,l:null} },
-                    nodes: [{ id: 'root', title: 'YOU', x: 1500, y: 1500, unlocked: true, type: 'root' }]
+                    user: { w, startW: w },
+                    streaks: { cal:{c:0,l:null}, ex:{c:0,l:null}, dw:{c:0,l:null}, perf:{c:0,l:null} },
+                    nodes: [{id:'root', title:'ME', x:1500, y:1500, unlocked:true, type:'root'}]
                 };
                 document.getElementById('setup-modal').classList.add('hidden');
+                this.saveCloud();
                 this.run();
-                this.saveToCloud();
             }
 
             run() {
                 this.checkHardcore();
                 this.render();
-                this.setupPan();
+                this.panZoom();
             }
 
             checkHardcore() {
                 ['cal','ex','dw'].forEach(k => {
                     const s = this.data.streaks[k];
-                    if (!s.l) return;
+                    if(!s.l) return;
                     let d = new Date(s.l); d.setDate(d.getDate()+1);
                     const now = new Date();
                     while(d < now && d.toDateString() !== this.today) {
-                        if (!CONFIG.offDays.includes(d.getDay())) {
-                            s.c = 0; break;
-                        }
+                        if(!CONFIG.offDays.includes(d.getDay())) { s.c = 0; break; } // Reset
                         d.setDate(d.getDate()+1);
                     }
                 });
-                // Reset Perfect if any daily reset
-                if (this.data.streaks.cal.c === 0 || this.data.streaks.ex.c === 0 || this.data.streaks.dw.c === 0) {
-                    this.data.streaks.perf.c = 0; 
-                }
-                this.saveToCloud();
+                this.saveCloud();
             }
 
             hit(k) {
                 const s = this.data.streaks[k];
-                if (s.l === this.today) return;
+                if(s.l === this.today) return; // Already done
                 s.l = this.today;
-                if (!this.isOff) { s.c++; s.t++; }
-                
-                const allDone = ['cal','ex','dw'].every(key => this.data.streaks[key].l === this.today);
-                if (allDone && this.data.streaks.perf.l !== this.today) {
-                    this.data.streaks.perf.l = this.today;
-                    if (!this.isOff) { this.data.streaks.perf.c++; this.data.streaks.perf.t++; }
+                if(!this.isOff) {
+                    s.c++;
+                    // Check Perfect
+                    const all = ['cal','ex','dw'].every(x => this.data.streaks[x].l === this.today);
+                    if(all && this.data.streaks.perf.l !== this.today) {
+                        this.data.streaks.perf.l = this.today;
+                        this.data.streaks.perf.c++;
+                    }
                 }
-
                 this.checkUnlocks();
-                this.saveToCloud();
+                this.saveCloud();
                 this.render();
             }
 
-            logWeight(v) {
-                this.data.user.w = parseFloat(v);
+            modWeight(delta) {
+                this.data.user.w = parseFloat((this.data.user.w + delta).toFixed(1));
                 this.checkUnlocks();
-                this.saveToCloud();
+                this.saveCloud();
+                this.render();
             }
 
             checkUnlocks() {
                 const s = this.data.streaks;
                 const lost = this.data.user.startW - this.data.user.w;
-                let alertMsg = "";
-
                 this.data.nodes.forEach(n => {
-                    if (n.id === 'root' || n.unlocked) return;
+                    if(n.unlocked || n.id==='root') return;
                     const p = this.data.nodes.find(x => x.id === n.pid);
-                    if (!p || !p.unlocked) return;
+                    if(!p || !p.unlocked) return;
 
                     let pass = true;
-                    const r = n.reqs;
-                    if (r.sVal > 0) {
-                        if (r.chkCal && s.cal.c < r.sVal) pass = false;
-                        if (r.chkEx && s.ex.c < r.sVal) pass = false;
-                        if (r.chkDw && s.dw.c < r.sVal) pass = false;
-                        if (r.chkPerf && s.perf.c < r.sVal) pass = false;
+                    // Streak Logic
+                    if(n.reqS > 0) {
+                        if(n.chkCal && s.cal.c < n.reqS) pass = false;
+                        if(n.chkEx && s.ex.c < n.reqS) pass = false;
+                        if(n.chkDw && s.dw.c < n.reqS) pass = false;
                     }
-                    if (r.repsVal > 0 && (s.cal.t + s.ex.t + s.dw.t) < r.repsVal) pass = false;
-                    if (r.wVal > 0 && lost < r.wVal) pass = false;
+                    if(n.reqW > 0 && lost < n.reqW) pass = false;
 
-                    if (pass) { n.unlocked = true; alertMsg = n.title; }
+                    if(pass) { n.unlocked = true; alert("UNLOCKED: " + n.title); }
                 });
-                if(alertMsg) alert("UNLOCKED: " + alertMsg);
             }
 
+            /* --- TREE UI --- */
             prepAdd() {
                 const sel = document.getElementById('n-parent'); sel.innerHTML = '';
                 this.data.nodes.forEach(n => {
                     const op = document.createElement('option');
-                    op.value = n.id; op.innerText = n.title + (n.unlocked?'':' [LOCKED]');
+                    op.value = n.id; op.innerText = n.title;
                     sel.appendChild(op);
                 });
-                document.getElementById('add-node-modal').classList.remove('hidden');
+                document.getElementById('add-modal').classList.remove('hidden');
             }
 
             addNode() {
                 const pid = document.getElementById('n-parent').value;
+                const sec = document.getElementById('n-sector').value;
                 const parent = this.data.nodes.find(n => n.id === pid);
-                const sector = document.getElementById('n-sector').value;
+
+                // Calculate Position based on Sector
+                let minA = 0, maxA = 0;
+                if(sec === 'health') { minA=270; maxA=360; } // Top Right
+                else if(sec === 'hacking') { minA=0; maxA=90; } // Bottom Right
+                else { minA=150; maxA=210; } // Left
+
+                const rad = (minA + Math.random()*(maxA-minA)) * (Math.PI/180);
+                const dist = 120;
                 
-                const reqs = {
-                    sVal: parseFloat(document.getElementById('in-streak-val').value) || 0,
-                    chkCal: document.getElementById('chk-cal').checked,
-                    chkEx: document.getElementById('chk-ex').checked,
-                    chkDw: document.getElementById('chk-dw').checked,
-                    chkPerf: document.getElementById('chk-perf').checked,
-                    repsVal: parseFloat(document.getElementById('in-reps').value) || 0,
-                    wVal: parseFloat(document.getElementById('in-weight').value) || 0
-                };
-
-                let angleMin = 0, angleMax = 360;
-                if (sector === 'health') { angleMin = 270; angleMax = 360; } 
-                if (sector === 'hacking') { angleMin = 0; angleMax = 90; }   
-                if (sector === 'misc') { angleMin = 150; angleMax = 210; }   
-
-                const rad = (angleMin + Math.random() * (angleMax - angleMin)) * (Math.PI/180);
-                const dist = 140; 
-                const nx = parent.x + Math.cos(rad) * dist;
-                const ny = parent.y + Math.sin(rad) * dist;
-
                 this.data.nodes.push({
                     id: Date.now().toString(),
                     pid, title: document.getElementById('n-title').value,
                     url: document.getElementById('n-url').value,
-                    sector, reqs, unlocked: false, x: nx, y: ny
+                    reqS: parseFloat(document.getElementById('req-s').value)||0,
+                    chkCal: document.getElementById('c-cal').checked,
+                    chkEx: document.getElementById('c-ex').checked,
+                    chkDw: document.getElementById('c-dw').checked,
+                    reqW: parseFloat(document.getElementById('req-w').value)||0,
+                    x: parent.x + Math.cos(rad)*dist,
+                    y: parent.y + Math.sin(rad)*dist,
+                    unlocked: false
                 });
-
-                this.saveToCloud();
-                document.getElementById('add-node-modal').classList.add('hidden');
-                this.render();
-            }
-
-            viewNode(id) {
-                if (id === 'root') return;
-                this.selId = id;
-                const n = this.data.nodes.find(x => x.id === id);
-                document.getElementById('view-modal').classList.remove('hidden');
-                document.getElementById('v-title').innerText = n.title;
-                const st = document.getElementById('v-status');
-                st.innerText = n.unlocked ? "UNLOCKED" : "LOCKED";
-                st.style.color = n.unlocked ? "var(--accent)" : "var(--danger)";
-
-                const btn = document.getElementById('v-btn-link');
-                if (n.unlocked && n.url) btn.classList.remove('hidden'); else btn.classList.add('hidden');
-
-                let t = ""; const r = n.reqs;
-                if (r.sVal > 0) {
-                    t += `Streak > ${r.sVal} [`;
-                    if (r.chkCal) t += "C "; if (r.chkEx) t += "E "; if (r.chkDw) t += "D "; if (r.chkPerf) t += "P ";
-                    t += "]<br>";
-                }
-                if (r.wVal > 0) t += `Lose ${r.wVal} Kg<br>`;
-                document.getElementById('v-reqs').innerHTML = t || "No Requirements";
-            }
-
-            openLink() {
-                const n = this.data.nodes.find(x => x.id === this.selId);
-                if (n && n.url) window.open(n.url, '_blank');
-            }
-
-            deleteNode() {
-                if(!confirm("Delete node + children?")) return;
-                const kill = [this.selId];
-                let f = true;
-                while(f) {
-                    f = false;
-                    this.data.nodes.forEach(n => {
-                        if(kill.includes(n.pid) && !kill.includes(n.id)) { kill.push(n.id); f=true; }
-                    });
-                }
-                this.data.nodes = this.data.nodes.filter(n => !kill.includes(n.id));
-                this.saveToCloud();
-                document.getElementById('view-modal').classList.add('hidden');
+                
+                document.getElementById('add-modal').classList.add('hidden');
+                this.saveCloud();
                 this.render();
             }
 
             render() {
-                document.getElementById('daily-weight').value = this.data.user.w;
+                // Header
                 document.getElementById('val-perf').innerText = this.data.streaks.perf.c;
+                document.getElementById('disp-weight').innerText = this.data.user.w.toFixed(1);
+
+                // Streaks
                 ['cal','ex','dw'].forEach(k => {
-                    const el = document.getElementById('b-'+k);
-                    const val = document.getElementById('v-'+k);
+                    const el = document.getElementById('card-'+k);
                     const s = this.data.streaks[k];
-                    val.innerText = s.c;
-                    el.className = 'streak-btn';
-                    if (s.l === this.today) el.classList.add(this.isOff ? 'rest-active' : 'done');
+                    document.getElementById('v-'+k).innerText = s.c;
+                    el.className = 'streak-card';
+                    if(s.l === this.today) el.classList.add(this.isOff ? 'rest' : 'done');
                 });
 
+                // Tree
                 const cvs = document.getElementById('tree-canvas');
                 const svg = document.getElementById('lines-layer');
                 Array.from(document.querySelectorAll('.node')).forEach(e => e.remove());
                 svg.innerHTML = '';
 
                 this.data.nodes.forEach(n => {
-                    if (n.pid) {
+                    // Line
+                    if(n.pid) {
                         const p = this.data.nodes.find(x => x.id === n.pid);
-                        if (p) {
+                        if(p) {
                             const l = document.createElementNS("http://www.w3.org/2000/svg", "line");
                             l.setAttribute("x1", p.x); l.setAttribute("y1", p.y);
                             l.setAttribute("x2", n.x); l.setAttribute("y2", n.y);
-                            if (n.unlocked) l.classList.add('active');
+                            if(n.unlocked) l.classList.add('active');
                             svg.appendChild(l);
                         }
                     }
+                    // Node
                     const el = document.createElement('div');
-                    el.className = `node ${n.type||''} ${n.unlocked?'unlocked':''}`;
-                    el.style.left = n.x + 'px'; el.style.top = n.y + 'px';
-                    el.innerHTML = n.id==='root' ? 'YOU' : (n.unlocked?'🔓':'🔒');
-                    el.onclick = () => this.viewNode(n.id);
+                    el.className = `node ${n.unlocked?'unlocked':''} ${n.id==='root'?'root':''}`;
+                    el.style.left = n.x+'px'; el.style.top = n.y+'px';
+                    el.innerText = n.id==='root' ? '🤴' : (n.unlocked ? '🔓' : '🔒');
+                    el.onclick = () => {
+                        if(n.unlocked && n.url) window.open(n.url, '_blank');
+                        else alert(`${n.title}\nLocked`);
+                    };
                     
-                    const lb = document.createElement('div');
-                    lb.className = 'node-label'; lb.innerText = n.title;
-                    el.appendChild(lb);
+                    const lbl = document.createElement('div');
+                    lbl.className = 'node-label'; lbl.innerText = n.title;
+                    el.appendChild(lbl);
                     cvs.appendChild(el);
                 });
             }
 
-            setupPan() {
+            panZoom() {
                 const c = document.getElementById('tree-container');
                 let pos = { top: 0, left: 0, x: 0, y: 0 };
                 const down = (e) => { c.style.cursor = 'grabbing'; pos = { left: c.scrollLeft, top: c.scrollTop, x: e.clientX, y: e.clientY }; document.addEventListener('mousemove', move); document.addEventListener('mouseup', up); };
-                const move = (e) => { const dx = e.clientX - pos.x; const dy = e.clientY - pos.y; c.scrollTop = pos.top - dy; c.scrollLeft = pos.left - dx; };
-                const up = () => { c.style.cursor = 'grab'; document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); };
-                c.addEventListener('mousedown', down); c.scrollTop = 1300; c.scrollLeft = 1300;
+                const move = (e) => { c.scrollTop = pos.top - (e.clientY - pos.y); c.scrollLeft = pos.left - (e.clientX - pos.x); };
+                const up = () => { c.style.cursor = 'default'; document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); };
+                c.addEventListener('mousedown', down);
+                c.scrollTop = 1300; c.scrollLeft = 1300;
             }
         }
-
         const app = new App();
     </script>
 </body>
